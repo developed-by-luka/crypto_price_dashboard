@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CryptoPulse Pro</title>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap');
+        
+        :root {
+            --bg: #0b0e14;
+            --surface: #161a23;
+            --accent: #3b82f6;
+            --up: #00ffb3;
+            --down: #ff4d4d;
+            --text-dim: #94a3b8;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: white;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container { max-width: 1100px; margin: 0 auto; }
+
+        .header-section { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+        
+        .stats-grid { 
+            display: grid; 
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); 
+            gap: 20px; 
+            margin-bottom: 40px; 
+        }
+
+        .stat-card {
+            background: var(--surface);
+            padding: 20px;
+            border-radius: 16px;
+            border: 1px solid #2d3748;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .search-container {
+            position: relative;
+            margin-bottom: 20px;
+        }
+
+        #searchInput {
+            width: 100%;
+            background: var(--surface);
+            border: 1px solid #2d3748;
+            padding: 15px 20px;
+            border-radius: 12px;
+            color: white;
+            font-size: 1rem;
+            outline: none;
+            box-sizing: border-box;
+        }
+
+        #searchInput:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2); }
+        
+        .table-wrapper { background: var(--surface); border-radius: 16px; overflow: hidden; border: 1px solid #2d3748; }
+        
+        table { width: 100%; border-collapse: collapse; text-align: left; }
+        th { padding: 20px; font-size: 0.75rem; text-transform: uppercase; color: var(--text-dim); background: #1c212c; }
+        td { padding: 18px 20px; border-bottom: 1px solid #2d3748; }
+        tr:last-child td { border-bottom: none; }
+        tr:hover { background: #1c212c; }
+
+        .coin-meta { display: flex; align-items: center; gap: 12px; }
+        .coin-img { width: 32px; height: 32px; }
+        .price { font-weight: 700; font-family: monospace; font-size: 1.1rem; }
+        
+        .badge {
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+        .bg-up { background: rgba(0, 255, 179, 0.1); color: var(--up); }
+        .bg-down { background: rgba(255, 77, 77, 0.1); color: var(--down); }
+
+        @media (max-width: 768px) {
+            .stats-grid { grid-template-columns: 1fr; }
+            th:nth-child(4), td:nth-child(4) { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header-section">
+        <h1>CryptoPulse<span style="color: var(--accent);">.</span></h1>
+        <button onclick="location.reload()" style="background: none; border: 1px solid var(--text-dim); color: white; padding: 8px 16px; border-radius: 8px; cursor: pointer;">
+            Update Feed
+        </button>
+    </div>
+
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div style="background: rgba(0, 255, 179, 0.1); padding: 10px; border-radius: 12px;">
+                <i data-lucide="trending-up" style="color: var(--up);"></i>
+            </div>
+            <div>
+                <p style="margin: 0; color: var(--text-dim); font-size: 0.8rem;">Top Gainer</p>
+                <h3 style="margin: 0;">{{ winner.name }} <span style="color: var(--up);">+{{ "%.1f"|format(winner.price_change_percentage_24h) }}%</span></h3>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div style="background: rgba(255, 77, 77, 0.1); padding: 10px; border-radius: 12px;">
+                <i data-lucide="trending-down" style="color: var(--down);"></i>
+            </div>
+            <div>
+                <p style="margin: 0; color: var(--text-dim); font-size: 0.8rem;">Top Loser</p>
+                <h3 style="margin: 0;">{{ loser.name }} <span style="color: var(--down);">{{ "%.1f"|format(loser.price_change_percentage_24h) }}%</span></h3>
+            </div>
+        </div>
+    </div>
+
+    <div class="search-container">
+        <input type="text" id="searchInput" placeholder="Search for a coin (e.g. Bitcoin, Sol...)" onkeyup="filterTable()">
+    </div>
+
+    <div class="table-wrapper">
+        <table id="cryptoTable">
+            <thead>
+                <tr>
+                    <th>Asset</th>
+                    <th>Price</th>
+                    <th>24h Change</th>
+                    <th>Market Cap</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for coin in coins %}
+                <tr>
+                    <td>
+                        <div class="coin-meta">
+                            <img src="{{ coin.image }}" class="coin-img">
+                            <div>
+                                <div style="font-weight: 600;">{{ coin.name }}</div>
+                                <div style="color: var(--text-dim); font-size: 0.8rem; text-transform: uppercase;">{{ coin.symbol }}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="price">${{ "{:,.2f}".format(coin.current_price) }}</td>
+                    <td>
+                        <span class="badge {{ 'bg-up' if coin.price_change_percentage_24h > 0 else 'bg-down' }}">
+                            {{ "%.2f"|format(coin.price_change_percentage_24h) }}%
+                        </span>
+                    </td>
+                    <td style="color: var(--text-dim);">${{ "{:,.0f}".format(coin.market_cap / 1000000) }}M</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    lucide.createIcons();
+
+    function filterTable() {
+        const input = document.getElementById("searchInput");
+        const filter = input.value.toUpperCase();
+        const table = document.getElementById("cryptoTable");
+        const tr = table.getElementsByTagName("tr");
+
+        for (let i = 1; i < tr.length; i++) {
+            let td = tr[i].getElementsByTagName("td")[0];
+            if (td) {
+                let txtValue = td.textContent || td.innerText;
+                if (txtValue.toUpperCase().indexOf(filter) > -1) {
+                    tr[i].style.display = "";
+                } else {
+                    tr[i].style.display = "none";
+                }
+            }
+        }
+    }
+</script>
+</body>
+</html>
